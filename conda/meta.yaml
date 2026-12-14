@@ -1,0 +1,39 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# conda build -c conda-forge conda/
+package:
+  name: via-align
+  version: "0.3.1"
+
+source:
+  path: ..
+
+build:
+  number: 0
+  # On macOS conda builds with clang, which can't build the search engine.
+  skip: true  # [not linux]
+  # The build sets its own flags for each kind of processor, so conda's CXXFLAGS are left out.
+  script: make -j"${CPU_COUNT}" FORMS=all CXXFLAGS= install PREFIX="${PREFIX}"
+
+requirements:
+  build:
+    - {{ compiler('cxx') }}
+    - {{ stdlib('c') }}
+    - make
+  host:
+    - zlib
+  run:
+    - dssp >=4.3
+
+test:
+  commands:
+    - via-align version
+    - via-align "${PREFIX}/share/via-align/example/1mbo.cif" "${PREFIX}/share/via-align/example/1ash.cif" | grep -w 17.45
+
+about:
+  license: Apache-2.0
+  license_file:
+    - LICENSE
+    - NOTICE
+  summary: Finds and aligns similar protein structures

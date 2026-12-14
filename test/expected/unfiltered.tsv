@@ -1,0 +1,4 @@
+query	target	score	z	aligned	rmsd	identity	query_length	target_length	query_start	query_end	target_start	target_end	blocks	score_plus_z	cover
+foldA2	foldA1	25.60712	12.29	73	0.88	30.1	113	75	1	73	3	75	1-3:73	37.89712	64.6
+foldA2	foldA4	25.98708	11.84	69	0.70	36.2	113	69	5	73	1	69	5-1:69	37.82708	61.1
+foldA2	foldA3	24.84602	12.27	71	1.04	28.2	113	71	3	73	5	75	3-1:71	37.11602	62.8

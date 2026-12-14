@@ -1,0 +1,21 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# Settings that can be changed without recompiling. One line per setting: name value. '#' starts a comment.
+# Precedence, highest first: --set name=value; presets/NAME.txt of the chosen preset; this file; the default in the code.
+# An unknown name or value stops the program.
+
+# General
+preset quick          # name of a settings file presets/NAME.txt beside this file; its values override this file
+
+# Core domain parser
+# Recursive splitting of a chain into units, used where the fast parser declines a chain. tau2 measures how loosely two
+# parts are coupled, gamma how compact a unit is; a gap is a border that cuts must keep away from.
+dom_bond_limit -0.55            # a hydrogen bond counts only if its mkdssp energy is below this value (kcal/mol)
+dom_sweep_margin 1              # least residues on each side of a trial cut in eigenvector order; values below 1 act as 1
+dom_l_min 10                    # residues; least length of a segment and of a part, and least distance of a cut from a gap
+dom_tau2_cut 2.6                # filter 2 threshold, a plain number: a bisection with tau2 above it is accepted outright
+dom_gamma_cut 0.8               # a unit is compact if gamma (contact weight over 3 residues apart in sequence, per atom) exceeds this
+
+# Settings without a line above (unset by default)
+# dom_min_unit N       least size of a unit that is tried for a cut; 2 x dom_l_min if unset

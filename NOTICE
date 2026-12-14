@@ -1,0 +1,102 @@
+via-align
+Copyright 2026 Anthropic PBC
+
+This product includes software developed at Anthropic PBC (https://www.anthropic.com/).
+
+
+Third-party notices
+
+Data files. These come from the wwPDB under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), and the Apache License
+does not cover them:
+
+  example/1mbo.cif   PDB entry 1MBO, unchanged (doi:10.2210/pdb1mbo/pdb)
+  example/1ash.cif   PDB entry 1ASH, unchanged (doi:10.2210/pdb1ash/pdb)
+  share/mmcif_pdbx_small.dic
+                     an extract of the PDBx/mmCIF dictionary mmcif_pdbx.dic,
+                     version 5.403 (https://mmcif.wwpdb.org)
+
+Data on which numbers were fitted. Weights and settings of the program were
+fitted on PDB entries (CC0 1.0), on models of the AlphaFold Protein Structure
+Database, version 4, by DeepMind and EMBL-EBI (AlphaFold Data Copyright (2022)
+DeepMind Technologies Limited; CC BY 4.0; https://alphafold.ebi.ac.uk), and on
+labels from the sources below. Here and below, CC BY 4.0 is the licence at
+https://creativecommons.org/licenses/by/4.0/
+
+  ECOD develop291   http://prodata.swmed.edu/ecod
+                    The record "ECOD develop291: Evolutionary Classification of
+                    Protein Domains, last PDB-only release (classification and
+                    database)", by R. D. Schaeffer, Y. Liao, H. Cheng and N. V.
+                    Grishin, is under CC BY 4.0 at
+                    https://doi.org/10.5281/zenodo.23588067
+                    CC BY 4.0 is also stated for ECOD under Data availability
+                    in R. D. Schaeffer et al., Nucleic Acids Research 2026,
+                    https://doi.org/10.1093/nar/gkag1132, which describes a
+                    later release. The coordinates of develop291, by R. D.
+                    Schaeffer, Y. Liao, H. Cheng and N. V. Grishin, are under
+                    CC BY 4.0 at https://doi.org/10.5281/zenodo.23601418
+  SCOPe 2.08        https://scop.berkeley.edu
+                    Copyright (c) 1994-2021 the SCOP and SCOPe authors;
+                    "All data in SCOPe (including the data from older
+                    releases of SCOP and Astral) are freely available to all
+                    users." (https://scop.berkeley.edu/about). The 2.08-stable
+                    files, by J.-M. Chandonia, L. Guan, S. Lin, C. Yu,
+                    N. K. Fox and S. E. Brenner, are under CC BY 4.0 at
+                    https://doi.org/10.5281/zenodo.5829561
+  CATH 4.4.0        https://www.cathdb.info
+                    CC BY 4.0, as stated in the footer of
+                    https://www.cathdb.info/download: "CATH: Protein
+                    Structure Classification Database by I. Sillitoe,
+                    N. Dawson, T. Lewis, D. Lee, J. Lees, C. Orengo is
+                    licensed under a Creative Commons Attribution 4.0
+                    International License. Based on work at
+                    https://cath.biochem.ucl.ac.uk."
+  Pfam 38.2         https://www.ebi.ac.uk/interpro
+                    CC0 1.0, as stated at
+  https://interpro-documentation.readthedocs.io/en/latest/license.html
+  TED, version 5    https://doi.org/10.5281/zenodo.13908086
+                    by A. Lau, N. Bordin, S. Kandathil, I. Sillitoe, V. Waman,
+                    J. Wells, C. Orengo and D. T. Jones; CC BY 4.0
+
+Models were picked among the representatives of the structure clusters of the
+AlphaFold Protein Structure Database: I. Barrio-Hernandez et al., Nature
+622:637 (2023), https://doi.org/10.1038/s41586-023-06510-w; cluster files
+under CC BY 4.0, as stated at https://afdb-cluster.steineggerlab.workers.dev
+
+These models, labels and cluster files are not part of this distribution.
+METHODS.md gives the details.
+
+Vector calls. src/search/src/simd*.h and src/align/portable/stand_in*.hpp
+declare the x86 vector calls for processors that lack them, under Intel's
+names and four that compilers add (__rold, __rolq, __m128i_u, __m256i_u).
+Their meaning is that of Intel's manuals. Some short calls (one operator, a
+cast, a list of lanes) come to the same expression as in the headers of GCC
+(Free Software Foundation; GPL 3 or later with the GCC Runtime Library
+Exception; https://gcc.gnu.org) or of clang (LLVM Project; Apache 2.0 with
+LLVM Exceptions; https://llvm.org). simd_compat.h uses 16 names of include
+guards and 7 names of files of GCC's headers. The letters of _MM_PERM_*, the
+order of reductions and a few preprocessor lines (#undef, #ifndef) go by the
+compilers' headers too. No compiler header is part of this distribution.
+METHODS.md names the manuals.
+
+Logarithm and exponential. In src/align/portable/exact_math.hpp, the split of
+ln 2 into two constants and the form of the logarithm follow fdlibm, whose
+notice reads:
+
+  Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+  Developed at SunPro, a Sun Microsystems, Inc. business.
+  Permission to use, copy, modify, and distribute this
+  software is freely granted, provided that this notice
+  is preserved.
+
+Other credits. MaxSub and the TM-score (the superposition search); Abseil and
+simdjson, both Apache 2.0 (writing and reading eight digits in one word);
+MurmurHash3, FNV-1a and splitmix64.c, all public domain (hash constants);
+SWIPE, whose source is under AGPL 3, and the SSW Library (methods). METHODS.md
+gives the places and cites the papers.
+
+Not part of this distribution: zlib and the C and C++ libraries, which are
+linked when the program is built, and mkdssp, curl, wget, sha256sum and shasum,
+which are called as programs. DEPENDENCIES.md lists them with their
+licences.

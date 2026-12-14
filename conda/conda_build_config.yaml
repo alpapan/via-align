@@ -1,0 +1,8 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# The oldest C library on which the package is to run.
+c_stdlib:
+  - sysroot
+c_stdlib_version:
+  - "2.28"

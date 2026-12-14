@@ -1,0 +1,209 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+# The preset quick: the settings of the pipeline in fast/ (names q_*).
+
+# Readers and domain parser
+# The thresholds of the fast domain parser and the removal of low-confidence ("loose") residues of predicted models.
+q_dom_bead 3         # consecutive residues merged into one node of the contact graph; 1 (no merging) or 3; no other value is supported
+q_dom_tol 3e-3       # residual at which the Lanczos eigenvector iteration stops; smaller = more exact; default 1e-5
+q_dom_first 24       # step of the Lanczos iteration at which convergence is first checked; default 24
+q_dom_s_cut 80       # residues; units smaller than this are never split; default 80
+q_dom_cuts on        # on | off: split off one contiguous stretch, all cut pairs tried (units up to 3000 nodes); off = spectral
+q_dom_cuts_chain 42  # with q_dom_cuts on: contact weight added between unbroken chain neighbours; clamped to 0..1000; 0 = none
+q_dom_cuts_tau2 1.8  # with q_dom_cuts on: a split with tau2 above this is accepted outright
+q_dom_s_dom 30       # residues; a final part larger than this counts as a domain; default 40
+q_io_loose 60        # predicted models: drop runs of residues with B value (0-100) under this; 0 = off
+q_io_loose_run 10    # residues; only low-confidence runs at least this long are dropped
+q_io_loose_edge 10   # residues kept at each end of a dropped run that adjoins kept residues; 0 = none
+q_io_loose_least 30  # residues; nothing is dropped if fewer than this would remain; values below 1 count as 1
+
+# Filter
+# Residue-surroundings filter: 'look' scores all chain pairs by a local alignment of descriptor bytes, 'trace'
+# recovers alignment paths that seed the aligner; stripes is a SIMD column layout.
+q_filter_step 4              # look uses one residue of the first chain out of each group of this many; clamped to 1..4; 1 = every residue
+q_filter_pick 0.15           # weight of descriptor strength vs burial when picking that residue; at least 0
+q_filter_dense 0.5           # weight of the score penalty for commonplace residue descriptors
+q_filter_thin 12             # distance in A beyond which only every second neighbour is used, counted twice; above 0
+q_filter_trace_room 1500000  # bytes for striped trace tables; larger tables are filled in parts and recomputed; a huge value = off
+
+# Aligner
+# Tuning of the SIMD pair aligner: starts from frames (local axes on secondary-structure elements), anchors (sampled
+# aligned pairs that score cells), full and 32-column band passes, short cuts.
+q_align_best 12          # best-scoring frame pairs kept to build starts, where the level's plan has best 0; at least 1
+q_align_per_a 2          # frames per element of the first chain that are compared (closest partners first), if the plan has per_a 0
+q_align_same 0.9         # band passes end once a pass repeats at least this share (0..1) of its pairs; above 1 = off
+q_align_grow_step 1      # grid of full passes in growth: 1 = every cell | 2 = coarse (every second row); other values are clamped
+q_align_beyond_start 16  # rows (residues) a band pass on a start adds past each end of the list
+q_align_beyond 30        # rows (residues) a settling band pass adds past each end of the list
+q_align_beyond_last 8    # rows (residues) a closing band pass adds past each end of the list
+q_align_first 26         # first filter on frame pairs: byte distance of the two partner-element codes must be below this
+q_align_match 60         # byte distance at which two element codes score zero; closer ones score match minus distance, times length
+q_align_ds 16            # scale that turns the components of an element's unit axis direction into frame code bytes
+q_align_per_b 3          # most partner elements (strongest contact first) per element, one frame each; at most 100
+q_align_norm2 0.5        # power of the unit-size factor in a start's score, best over unit pairs; 0 or less = whole-chain raw score
+q_align_miss 6           # frame score penalty for an unmatched element, in byte units per residue of capped length; 0 = none
+q_align_over 15          # element matches up to this byte distance beyond q_align_match may still join a start's chain of matches
+q_align_link 1           # weight of the bonus for chained element matches with similar position offsets; 0 = no such term
+q_align_reach2 0.05      # least nearness to the anchors (0..1) for a residue to enter a full pass in growth; 0 or less = all enter
+q_align_anchors_grow 16  # anchors used by a full pass in growth; held to 4..64
+q_align_per_anchor 8     # use at least one anchor or sampled pair per this many aligned pairs, up to 64; above 0
+q_align_long_from 150    # lists of at least this many pairs cap the nearness bar of any full pass at q_align_reach2; above 0
+q_align_held_end 3       # pairs at each end of a held (fixed) gap-free run that are released for realignment; at least 0
+q_align_held_small 24    # a gap between held runs is realigned only if its larger side exceeds this many residues
+q_align_held_least 4     # a gap is realigned only if its smaller side has 2 * q_align_held_end + this many residues; at least 1
+q_align_coarse_under 1   # lists with Z under this grow on the coarse grid (every second row); -99 = off
+q_align_sure 1.5         # lists that had at least this Z before finishing skip the stop2 check; 99 = in effect off
+q_align_settled 0.98     # skip closing passes if settling kept this share of pairs; 2 = off
+q_align_step_from 99     # least Z for the exact improvement step on the written list
+q_align_step_near 2      # exact step: columns tried on each side of the list's diagonals
+q_align_step_top 2.5     # exact step: soft cap on a cell score, in units of S; the excess counts 1/16, at most a quarter of the cap
+
+# Aligner: effort levels
+# Effort plans of the SIMD aligner, q_align_LEVEL_NAME: level 1 refines filter paths, 2 refines a given list, 3 is the
+# full search, 4 the glance, 5 serves the search at other places. A start is a first rough alignment; growth is a full
+# pass that lengthens a list.
+q_align_1_band 1       # level 1 (refine from filter paths): band passes (32-column window) on each start; 0 = none
+q_align_1_grow 1       # level 1: most whole-matrix passes that try to lengthen the chosen list; 0 = none
+q_align_1_frames 0     # level 1: most starts taken from the secondary-structure frame search; 0 = none (hints only)
+q_align_1_stop1 1      # level 1: if the best start's quick Z is under this, it is reported without further passes; -9 = off
+q_align_1_stop2 1      # level 1: quick Z after settling under which the closing band passes are skipped; -9 = off
+q_align_1_enough 4     # level 1: no further starts are tried once a start's quick Z reaches this; 99 = in effect off
+q_align_1_held 10      # level 1: growth keeps gap-free runs of this many pairs fixed; 0 = off
+q_align_2_grow 1       # level 2 (refine a given list): most whole-matrix passes that try to lengthen the list; 0 = none
+q_align_2_stop2 1      # level 2: quick Z after settling under which the closing band passes are skipped; -9 = off
+q_align_2_last 1       # level 2: closing band passes, run with q_align_anchors_last anchors; 0 = none
+q_align_2_settle 1     # level 2: band passes after growth, before the closing passes; 0 = none
+q_align_2_held 10      # level 2: growth keeps gap-free runs of this many pairs fixed; 0 = off
+q_align_3_band 1       # level 3 (full search): band passes (32-column window) on each start; 0 = none
+q_align_3_grow 1       # level 3: most whole-matrix passes that try to lengthen the chosen list; 0 = none
+q_align_3_frames 2     # level 3: most starts taken from the secondary-structure frame search; 0 = none
+q_align_3_stop1 1      # level 3: if the best start's quick Z is under this, it is reported without further passes; -9 = off
+q_align_3_stop2 1      # level 3: quick Z after settling under which the closing band passes are skipped; -9 = off
+q_align_3_enough 4     # level 3: no further starts are tried once a start's quick Z reaches this; 99 = in effect off
+q_align_4_frames 1     # level 4 (glance): most starts taken from the secondary-structure frame search; 0 = none
+q_align_4_hints 1      # level 4: most hints tried as starts; 0 = none; at 1 or less only the best filter path is traced
+q_align_4_hint_full 1  # level 4: whole-matrix passes on each hint start, before its band passes; 0 = none
+q_align_4_full 1       # level 4: whole-matrix passes on each frame start, before its band passes; 0 = none
+q_align_4_band 1       # level 4: band passes (32-column window) on each start; 0 = none
+q_align_4_best 6       # level 4: best-scoring frame pairs kept for building starts; 0 = use q_align_best
+q_align_4_per_a 1      # level 4: frames compared per element of the first chain; 0 = use q_align_per_a
+q_align_4_stop1 1      # level 4: if the best start's quick Z is under this, it is reported without further passes; -9 = off
+q_align_4_stop2 1      # level 4: quick Z after settling under which the closing band passes are skipped; -9 = off
+q_align_4_grow 1       # level 4: most whole-matrix passes that try to lengthen the chosen list; 0 = none
+q_align_4_settle 1     # level 4: band passes after growth, before the closing passes; 0 = none
+q_align_4_last 2       # level 4: closing band passes, run with q_align_anchors_last anchors; 0 = none
+q_align_4_keep 1       # level 4: distinct starts, best quick Z first, that get growth, settling and closing passes
+q_align_4_enough 99    # level 4: no further starts are tried once a start's quick Z reaches this; 99 = in effect off
+q_align_4_held 10      # level 4: growth keeps gap-free runs of this many pairs fixed; 0 = off
+q_align_5_frames 0     # level 5: most starts taken from the secondary-structure frame search; 0 = none (hints only)
+q_align_5_band 1       # level 5: band passes (32-column window) on each start; 0 = none
+q_align_5_grow 1       # level 5: most whole-matrix passes that try to lengthen the list; 0 = no growth
+
+# Aligner: cell weights
+# How the SIMD aligner estimates a DP cell's weight (gain in S of pairing two residues) from byte-coded distances to
+# anchor pairs; 'theta' the constant of phi.
+q_weigh_alpha 22         # width in A of the Gaussian distance weight exp(-(d/alpha)^2) in the byte curve
+q_weigh_from 3           # distance in A below which the weight is 0, start of the smooth fade-in ramp
+q_weigh_to 12            # distance in A where the ramp reaches full weight; to <= from means no ramp; also places two own-term kinks
+q_weigh_theta 0.29       # constant used in place of the 0.2 of phi in each residue's own term
+q_weigh_top 0.02         # extra linear rise of the distance code's integral between 3.8 A and 0
+q_weigh_theta_list 0.28  # theta for weights taken against a whole list
+
+# Work schedule of a call
+# The schedule (layout) of a call: which pairs get aligned and how hard, counted in work units of a cost model. A link
+# is a good stored alignment, a glance is a cheap extra try, cells = sum of n_i*n_j over pairs.
+q_call_share 0.092         # budget for direct alignments: work units per 1000 cells (cells = sum of n_i*n_j over pairs)
+q_call_all_share 0.32      # overall allowance of the call, all stages counted: work units per 1000 cells; above 0
+q_call_all_least 2.0e6     # lower limit of the overall allowance, in work units
+q_call_per_residue 3.5     # estimated work outside the schedule, counted against the allowance: work units per residue
+q_call_per_cell 0.045      # the same estimate: work units per 1000 cells; also prices the survey of the places stage
+q_call_per_pair 2          # the same estimate: work units per chain pair
+q_call_per_link 40         # work units counted against the allowance for each link made
+q_call_per_count 4.6e-4    # work units charged per step of the aligner's work counter in refine, glance, search and places
+q_call_batch 500           # pairs per round of direct alignment and of the later passes; at least 1
+q_call_gate -0.5           # least Z of a first alignment for it to be refined at once; -99 = all are refined
+q_call_gate_next -1        # with allowance left, unrefined lists from this Z are refined; off unless below q_call_gate
+q_call_gate_low -2         # later, with allowance left, all unrefined lists from this Z are refined
+q_call_search_from -2      # then full search for pairs from this Z (unaligned counts as -2) while allowance lasts
+q_call_floor 2.5           # least Z of a stored alignment to serve as a link; steps of 1/8
+q_call_band 1              # a link gain in Z under this is ignored; least 1/8
+q_call_paths 2             # filter traceback paths per pair handed to the aligner as seeds; whole number, at least 1
+q_call_paths_scored 1      # how many of those paths the first alignment trims and scores; 1 = trace only the best path, 99 = all
+q_call_keep_S 1            # weight of S / (0.5 m(L)), L from whole chains, added to Z when two lists of a pair compete
+q_call_glance_from 5.5     # pairs with a prior of at least this and no or low Z get a glance whatever the allowance; 1e9 = off
+q_call_glance_next 3       # priors from this up to q_call_glance_from get a glance while allowance lasts; >= q_call_glance_from = off
+q_call_glance_under 2      # a pair qualifies for a glance if it has no alignment or its Z is below this
+q_call_glance_done 1       # a glance result with Z of at least this is recorded as refined, otherwise as raw
+q_call_raw_share 0.027     # work units per 1000 cells granted for refining lists still raw
+q_call_raw_prior 1         # weight of the prior added to Z when ordering the raw lists for that refinement; 0 = Z alone
+q_call_raw_top 8           # priors above this value count as this value in the order of the raw lists
+q_call_most 0.55           # total work ceiling, units per 1000 cells; above it raw refining is skipped; 1e9 = off
+q_call_beyond 30           # residues past the filter's end position where the first traceback stops; at least 0
+q_call_small_least 2.25e6  # least overall work allowance if the places survey costs under q_places_survey; 0 = off
+
+# Alignments at other places
+# Search for an alignment at another 'place': a pair of leaf units (undivided domain-tree parts) that the pair's held
+# alignment does not cover; the 'survey' filters all leaves against all.
+q_places_under 4          # only chain pairs whose held Z is below this value are considered for the search
+q_places_like 2           # weight of summed filter cell scores (over the units' mean score) added to Z when judging; 0 = off
+q_places_margin 0.7       # a new alignment must beat the held one's merit (Z plus cell term) by more than this, in Z units
+q_places_slack 0.5        # whole-chain refinement replaces the new alignment only if its merit falls by less than this, in Z units
+q_places_stop 2           # give up on a leaf pair if its alignment's Z is more than this far below the held Z
+q_places_ratio 3          # largest size ratio (residues) of two leaves that may be aligned with each other
+q_places_same 0.3         # share of common pairs (0 to 1) above which a leaf pair counts as covered, or a result as the same place
+q_places_power 0.25       # raw leaf filter scores are divided by each leaf's size raised to this power; 0 = no size correction
+q_places_per_residue 0.3  # cost model: work units per residue in the estimated cost of the survey
+q_places_least 3.1e6      # overall work allowance is raised to at least this many work units for this stage; 0 = no raise
+q_places_unlike 0.15      # factor on negative filter cell scores in the merit sum; 1 = same weight as positive ones
+q_places_survey 2.3e5     # the stage runs only if the survey's estimated cost is below this many work units; 1e9 = no limit
+
+# Written list
+# Turns a pair's whole alignment into the reported list: cut to best units, rest (more units), couple (linked
+# pairs), open (whole list), fill (gaps); start = a chain's other unit tree.
+q_written_couple 7        # least gain in S against the kept list for a pair outside the units to be kept too
+q_written_fill 0.27       # tolerance replacing 0.2 when scoring pairs added in gaps
+q_written_reach 6         # residues from each aligned end of a gap that may be filled in
+q_written_anchors 48      # most kept pairs sampled when a gain in S is estimated; above 0
+q_written_rest 1.25       # least Z of a further unit pair to be written too
+q_written_least_S 0       # pairs whose S inside the best units is not above this are written with an empty list; -1e30: off
+q_written_like 1          # fallback for rest: least S per pair of a further unit pair, as a share of the kept list's
+q_written_rest_size 40    # floor on a unit's free residue count when the Z of a further unit pair is computed
+q_written_like_least 20   # least number of aligned pairs in a unit pair admitted by q_written_like
+q_written_allow 0.0145    # last trim stops once this share of the list is under q_written_bar; also given to the sweep
+q_written_open 1.1        # least S per added pair, over S per kept pair, to take the trimmed whole alignment instead
+q_written_open_from 1.5   # least pair Z at which opening is considered; -9: no limit
+q_written_open_gain 500   # a gain in S of at least this opens on its own; 1e9: off
+q_written_open_whole 0.7  # opens, if S rises, when the kept list covers this share of a chain whose unit is the whole chain; 9: off
+q_written_start 0.1       # allowed relative loss of Z + 2 when start-tree units with more S are written instead; at least 0
+q_written_near 0.06       # allowed relative loss of Z + 2 when any possible unit pair with more S is written instead; at least 0
+q_written_bar -99         # trims remove a pair while its net (drop in S if removed) is under this; 0: usual; lower removes fewer
+q_written_fill_open 5     # cost of each new run in a filled-in path, in units of the fill tolerance (a pair's own term = 1)
+q_written_run_least -2.5  # runs of at most q_written_run_most pairs whose nets sum to less are dropped
+q_written_run_most 6      # runs longer than this many pairs are never dropped by q_written_run_least
+
+# Written list: polish and sweep
+# Two refiners of the written pair list, run before gap filling: polish (32-column band, best path, kept if S rises)
+# and sweep (16-column band, changes taken piece by piece); anchors = sampled list pairs.
+q_polish_passes 2    # most polish passes per list; passes also end at the first one that does not raise S
+q_polish_anchors 48  # upper limit on the number of list pairs (anchors) each band cell is scored against
+q_polish_share 0.33  # fraction of the list pairs used as anchors; the count is rounded up to a multiple of 8
+q_polish_least 24    # lower limit on the anchor count given by q_polish_share; list length and q_polish_anchors still cap it
+q_polish_beyond 12   # residues of the first chain added to the band before the first and after the last aligned pair
+q_polish_rise 0.003  # an accepted pass with a relative gain in S below this fraction is the last one
+q_sweep_from 99      # lowest pair Z at which the list is swept, after the polish
+q_sweep_passes 2     # most sweep passes per list; passes run forward and backward along the chains in turn
+q_sweep_price 3.5    # bonus per aligned pair, in units of S, while paths are built and compared; not counted in the final S
+q_sweep_bar -2.5     # band cells whose estimated gain against the list, in units of S, is not above this are left out
+q_sweep_near 4       # cells up to this many columns from a diagonal of the list are open to the search; minimum 0
+q_sweep_beyond 6     # residues by which each diagonal of the list and the row range are extended at both ends; minimum 0
+q_sweep_forward 8    # forward passes: earlier path pairs up to this many residues back are scored exactly; 0 to 8
+q_sweep_backward 4   # backward passes: earlier path pairs up to this many residues back are scored exactly; 0 to 8
+q_sweep_share 0.4    # fraction of the list pairs sampled as anchors for scoring the band cells
+q_sweep_least 24     # lower limit on the anchor count given by q_sweep_share; minimum 1; the list length still caps it
+q_sweep_most 96      # upper limit on the anchor count given by q_sweep_share; 1 to 256
+q_polish_brief 0     # penalty per pair, in units of S, on path runs of 1 to 3 consecutive pairs; 0 = off
+q_polish_lone 0      # extra penalty, in units of S, on a path run of a single pair, on top of q_polish_brief; 0 = off
+q_sweep_brief 0.6    # penalty per pair, in units of S, in runs under 4 pairs, in path search and acceptance; 0 to 10
+q_polish_open 7      # cost, in units of S, that the path pays to start any run of consecutive pairs
+q_polish_add 4       # bonus, in units of S, added to every band cell before the path search; 0 = off

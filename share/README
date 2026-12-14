@@ -1,0 +1,3 @@
+mmcif_pdbx_small.dic is an extract of the wwPDB PDBx/mmCIF dictionary mmcif_pdbx.dic, version 5.403 (https://mmcif.wwpdb.org).
+Its repository, https://github.com/wwpdb-dictionaries/mmcif_pdbx, gives the licence CC0 1.0.
+mkdssp starts several times faster with it. To make it anew: python3 tools/small_dictionary.py mmcif_pdbx.dic mmcif_pdbx_small.dic
