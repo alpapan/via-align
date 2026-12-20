@@ -1,5 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Changed for Curatorium from via-align 429759f5: ALIGN_EXTRA turns the stack protector and FORTIFY on by
+# default, and builds position-independent code.
 
 # Build rules of the alignment engine. Include this file from a Makefile, or run
 #     make -f align.mk ARCH=x86-64-v3
@@ -16,7 +18,7 @@ ALIGN_DIR   := $(patsubst %/,%,$(dir $(lastword $(MAKEFILE_LIST))))
 include $(ALIGN_DIR)/portable/portable.mk
 ARCH        ?= x86-64-v3
 ALIGN_BUILD ?= build/$(ARCH)
-ALIGN_EXTRA ?=
+ALIGN_EXTRA ?= -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE
 ALIGN_DRIVER ?= $(ALIGN_DIR)/pairs.cpp
 ifeq ($(origin CXX),default)
 CXX := g++

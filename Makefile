@@ -1,7 +1,10 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Changed for Curatorium from via-align 429759f5: programs are built position-independent, the front end with
+# the stack protector and FORTIFY by default, and make test-hardening checks the form programs.
 
 # make                    builds via-align for this machine, into build/
+# make test-hardening     checks every form program is position-independent and imports __stack_chk_fail
 # make FORMS=all          builds it for every processor of this architecture; via-align picks the form when it runs
 # make FORMS="avx2 plain" builds these forms (avx512, wide, avx2, plain; neon on ARM64)
 # make test               runs the self-test (needs mkdssp)
@@ -75,13 +78,13 @@ arch_avx2   := -march=x86-64-v3
 arch_plain  := -march=x86-64
 arch_neon   := -march=armv8-a
 
-# Programs at fixed addresses start quicker.
+# Programs are position-independent, so the system loads each at an address of its own choosing.
 macos := $(findstring darwin,$(machine))
-fixed := $(if $(macos),,$(if $(call try_link,-fno-pie -no-pie),-fno-pie))
+fixed := $(if $(macos),,$(if $(call try_link,-fPIE -pie),-fPIE))
 ifeq ($(or $(fixed),$(call try_link,-O0)),)
   $(error zlib was not found: apt install zlib1g-dev or dnf install zlib-devel; if it lies elsewhere, make CPPFLAGS=-I... LDFLAGS=-L...)
 endif
-LINK := $(if $(fixed),-no-pie) $(call try_link,-static-libstdc++ -static-libgcc) $(if $(filter 1,$(PROFILE)),,$(call try_link,-s))
+LINK := $(if $(fixed),-pie) $(call try_link,-static-libstdc++ -static-libgcc) $(if $(filter 1,$(PROFILE)),,$(call try_link,-s))
 comma := ,
 LINK += $(or $(call try_link,-Wl$(comma)--gc-sections),$(call try_link,-Wl$(comma)-dead_strip))
 COMMON := -std=c++17 -pthread $(fixed) -ffunction-sections -fdata-sections -MD -MP
@@ -113,6 +116,8 @@ align-%: $(OBJ)/align-%/begun
 	cp -p $(OBJ)/align-$*/pairs $(LIBEXEC)/align-$*
 
 # CPPFLAGS and CXXFLAGS reach the front end alone; the engines have fixed flags.
+# The front end is built with the stack protector and FORTIFY unless CXXFLAGS is given.
+CXXFLAGS ?= -fstack-protector-strong -D_FORTIFY_SOURCE=3
 # The last flags keep the compiler from changing floating-point results.
 CLI_FLAGS  = $(COMMON) -O2 -Wall -Wextra $(CPPFLAGS) $(patsubst -Ofast,-O3,$(CXXFLAGS)) -fsigned-char -fno-fast-math -ffp-contract=off
 LINK_FLAGS = $(LINK) $(filter-out -Ofast -ffast-math,$(LDFLAGS))

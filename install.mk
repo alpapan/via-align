@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Installing and testing. The Makefile includes this file.
+# Changed for Curatorium from via-align 429759f5: adds the test-hardening target.
 
 PREFIX ?= /usr/local
 # The place to install to, quoted for the shell: it may hold blanks.
@@ -45,4 +46,8 @@ test: all $(BUILD)/test/make_chains
 test-pdb: all
 	sh test/run_pdb.sh $(BUILD) "$(PDB)"
 
-.PHONY: install uninstall test test-pdb
+# The protection check: every form program is position-independent and imports __stack_chk_fail.
+test-hardening: all
+	sh test/hardening.sh $(BUILD)
+
+.PHONY: install uninstall test test-pdb test-hardening

@@ -1,5 +1,7 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Changed for Curatorium from via-align 429759f5: SEARCH_EXTRA turns the stack protector, stack clash
+# protection and FORTIFY on by default, and builds position-independent code.
 
 # search.mk: the rules that build the search engine's objects, with the files of weights/ built in. Included by the Makefile.
 # All kinds print the same lines.
@@ -12,8 +14,9 @@ SEARCH_CUTOFF := 2.9
 # (reorders instructions where it can prove the result equal). Both affect speed only; TUNE=0 leaves them out.
 # They read the assembly of Linux alone.
 TUNE ?= $(if $(macos),0,1)
-# Further compiler flags for every file, for trials.
-SEARCH_EXTRA ?=
+# Further compiler flags for every file. They come after the flags of search_flags that turn the protections
+# off, so the default turns the stack protector, stack clash protection and FORTIFY back on.
+SEARCH_EXTRA ?= -fstack-protector-strong -fstack-clash-protection -D_FORTIFY_SOURCE=3 -fPIE
 
 # simd_compat.h supplies the AVX-512 intrinsics that a kind lacks; simd128.h supplies AVX2 on SSE2 or NEON.
 search_compat := -include $(search_src)/simd_compat.h -Wno-psabi
