@@ -2,3 +2,5 @@
 /build-*/
 *.o
 *.d
+# pixi environment (pixi.lock is committed)
+.pixi/

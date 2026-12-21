@@ -1,0 +1,51 @@
+[workspace]
+name = "curatorium-via-align"
+version = "0.0.1"
+description = "VIA-align fork (C++) - pixi task runner for its own checks, with mkdssp from conda-forge (host compiler, make, zlib and readelf)"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+# dssp provides mkdssp, which `make test` needs on the PATH (test/run.sh). Its version is the one
+# the Curatorium monorepo's infra/via_align/via_align.def installs, because test/expected/ depends
+# on the mkdssp version. The compiler, make, zlib and readelf come from the host.
+# The [dependencies] table is written by `pixi add`.
+[dependencies]
+dssp = "==4.6.1"
+
+[tasks]
+# `pixi run -m apps/via-align/pixi.toml test` from the monorepo root; it takes no arguments.
+# The fork's own checks, logged to a per-run mktemp file: `make test` (the portable-layer check,
+# then the self-test against test/expected/) and `make test-hardening` (every form program is
+# position-independent and imports __stack_chk_fail), built into build-pixi-test/ (ignored by
+# /build-*/ in .gitignore) with a share of the host's processors (scripts/cpu_share.sh).
+# It builds one form, chosen from /proc/cpuinfo as the Curatorium monorepo's
+# infra/via_align/via_align.def chooses it: wide with AVX-512, else avx2 with AVX2, else plain.
+# The Makefile's own default picks avx512 on a processor with the full AVX-512 set, a form
+# whose build stops by design, so the task always names the form.
+# The guards over this repository are walkers that live in the monorepo's
+# scripts/curatorium_assistant and run in the walker suite (`pixi run test-walkers` at the
+# monorepo root), never here.
+test = { cmd = """bash -c 'if [ "$#" -gt 0 ]; then echo "test task: takes no arguments; it runs the whole self-test" >&2; exit 64; fi; [[ ${TMPDIR-} == *[![:space:]]* ]] || unset TMPDIR; LOG="$(compgen -G "${TMPDIR:?TMPDIR must be set}/curatorium-test-log.*" >/dev/null && find "$TMPDIR"/curatorium-test-log.* -maxdepth 0 -type f -mmin +1440 -delete >&2; mktemp "$TMPDIR/curatorium-test-log.XXXXXX")"; if [ -z "$LOG" ]; then echo "test task: mktemp produced no path; refusing to run without a log" >&2; exit 70; fi; P=$(scripts/cpu_share.sh) || exit 69; V3="pni ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt avx f16c bmi1 avx2 bmi2 lahf_lm abm"; V4="$V3 avx512f avx512bw avx512cd avx512dq avx512vl"; has() { for f in "$@"; do grep -qw "$f" /proc/cpuinfo || return 1; done; }; if has $V4; then F=wide; elif has $V3; then F=avx2; else F=plain; fi; echo "test task: building and checking the $F form"; make -j "$P" BUILD=build-pixi-test FORMS="$F" test > "$LOG" 2>&1; rc=$?; make -j "$P" BUILD=build-pixi-test FORMS="$F" test-hardening >> "$LOG" 2>&1; hrc=$?; [ "$rc" -ne 0 ] || rc=$hrc; grep -E "^FAILED[ :]|: FAIL$|^make[^ ]*: [*][*][*]|^the (test|protection check) needs " "$LOG"; grep -E "^(self-test|protection check) (passed|FAILED)$" "$LOG"; echo "Full log: $LOG"; exit $rc' _""", description = "[unit] The VIA-align fork's own checks with a per-run log: make test (the portable-layer check, then the self-test against test/expected/ with mkdssp 4.6.1 from this environment) and make test-hardening (every form program is position-independent and imports __stack_chk_fail), built with the host compiler into build-pixi-test/ in the one form this processor runs best (wide, avx2 or plain); takes no arguments (exit 64). The guards over this repository run in the monorepo walker suite, not here" }
+
+# --- BEGIN GENERATED pycache redirect: edit scripts/pycache_prefix.sh, never these lines ---
+# CPython writes __pycache__ directories and .pyc files beside the source it imports, and
+# this checkout is SHARED between accounts, so bytecode compiled by one account lands in
+# another account's tree, owned by whichever account imported the module first. No single
+# command is the cause: every import from inside the checkout writes bytecode beside the
+# source. The criterion is that the checkout is shared, never what storage carries it.
+#
+# The path lives in one place per repository - the activation script named in the table
+# below - and never in a manifest. Pixi sources that script before it applies the table
+# beneath this comment, so that table expands what the script exported; when the script
+# did not run, the expansion refuses and the task never starts, instead of the cache
+# falling back beside the source in silence.
+#
+# This block is generated. Edit scripts/pycache_prefix.sh for the path, or
+# scripts/admin/pycache_activation.py in the Curatorium monorepo for these lines, then run
+# that generator. Never edit this block in place.
+[target.unix.activation.env]
+PYTHONPYCACHEPREFIX = "${CURATORIUM_PYCACHE_PREFIX:?the pycache activation script did not run for this workspace}"
+
+[activation]
+scripts = ["scripts/pycache_prefix.sh"]
+# --- END GENERATED pycache redirect ---
