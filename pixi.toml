@@ -11,6 +11,8 @@ platforms = ["linux-64"]
 # The [dependencies] table is written by `pixi add`.
 [dependencies]
 dssp = "==4.6.1"
+ruff = ">=0.15.2,<0.16"
+shellcheck = ">=0.10.0,<1"
 
 [tasks]
 # `pixi run -m apps/via-align/pixi.toml test` from the monorepo root; it takes no arguments.
@@ -26,6 +28,11 @@ dssp = "==4.6.1"
 # scripts/curatorium_assistant and run in the walker suite (`pixi run test-walkers` at the
 # monorepo root), never here.
 test = { cmd = """bash -c 'if [ "$#" -gt 0 ]; then echo "test task: takes no arguments; it runs the whole self-test" >&2; exit 64; fi; [[ ${TMPDIR-} == *[![:space:]]* ]] || unset TMPDIR; LOG="$(compgen -G "${TMPDIR:?TMPDIR must be set}/curatorium-test-log.*" >/dev/null && find "$TMPDIR"/curatorium-test-log.* -maxdepth 0 -type f -mmin +1440 -delete >&2; mktemp "$TMPDIR/curatorium-test-log.XXXXXX")"; if [ -z "$LOG" ]; then echo "test task: mktemp produced no path; refusing to run without a log" >&2; exit 70; fi; P=$(scripts/cpu_share.sh) || exit 69; V3="pni ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt avx f16c bmi1 avx2 bmi2 lahf_lm abm"; V4="$V3 avx512f avx512bw avx512cd avx512dq avx512vl"; has() { for f in "$@"; do grep -qw "$f" /proc/cpuinfo || return 1; done; }; if has $V4; then F=wide; elif has $V3; then F=avx2; else F=plain; fi; echo "test task: building and checking the $F form"; make -j "$P" BUILD=build-pixi-test FORMS="$F" test > "$LOG" 2>&1; rc=$?; make -j "$P" BUILD=build-pixi-test FORMS="$F" test-hardening >> "$LOG" 2>&1; hrc=$?; [ "$rc" -ne 0 ] || rc=$hrc; grep -E "^FAILED[ :]|: FAIL$|^make[^ ]*: [*][*][*]|^the (test|protection check) needs " "$LOG"; grep -E "^(self-test|protection check) (passed|FAILED)$" "$LOG"; echo "Full log: $LOG"; exit $rc' _""", description = "[unit] The VIA-align fork's own checks with a per-run log: make test (the portable-layer check, then the self-test against test/expected/ with mkdssp 4.6.1 from this environment) and make test-hardening (every form program is position-independent and imports __stack_chk_fail), built with the host compiler into build-pixi-test/ in the one form this processor runs best (wide, avx2 or plain); takes no arguments (exit 64). The guards over this repository run in the monorepo walker suite, not here" }
+
+# `pixi run -m apps/via-align/pixi.toml lint` from the monorepo root; it takes no arguments.
+# scripts/lint.sh states what it checks. shellcheck and ruff come from this environment, the
+# compiler from the host, as for `test`. LINT_CHECK_ONLY=1 makes it write no source file.
+lint = { cmd = "bash scripts/lint.sh", description = "shellcheck over the shell scripts, ruff check over the Python tools, and a build of the plain, avx2 and wide forms with compiler warnings as errors (scripts/lint_cxx.sh) into build-pixi-lint/; LINT_CHECK_ONLY=1 keeps ruff from writing; takes no arguments (exit 64)" }
 
 # --- BEGIN GENERATED pycache redirect: edit scripts/pycache_prefix.sh, never these lines ---
 # CPython writes __pycache__ directories and .pyc files beside the source it imports, and

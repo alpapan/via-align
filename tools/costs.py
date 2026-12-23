@@ -8,7 +8,13 @@ via-align and mkdssp must be on PATH. KIND is the --input-kind of the files (aut
 Memory is the sum over all processes of the command (proportional set size), disk what its temporary files and results take at most.
 The forms with a search are also run with VIA_ALIGN_ADJUST=off, turn by turn.
 """
-import os, shutil, statistics, subprocess, sys, tempfile, time
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
 
 
 def family(pid):

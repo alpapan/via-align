@@ -39,7 +39,7 @@ run all_once allvsall db "$out/all_once.tsv" --pairs-once --sort z --min-z 4 --m
 run all_unfiltered allvsall db "$out/all_unfiltered.tsv" --plddt-filter off --max-hits 20
 run all_keep allvsall db "$out/all_keep.tsv" --max-hits 3 --keep-from 4
 run all_blocks allvsall db "$out/all_blocks.tsv" --block-size $third
-for round in 1 2 3 4; do for part in 1 2 3; do
+for _ in 1 2 3 4; do for part in 1 2 3; do
   run all_parts allvsall db "$out/all_parts.tsv" --block-size $third --work parts --part $part/3
 done; done
 cmp "$out/all_blocks.tsv" "$out/all_parts.tsv"

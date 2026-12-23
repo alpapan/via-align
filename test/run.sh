@@ -63,7 +63,7 @@ unset VIA_ALIGN_MEMORY
 run allvsall chains one_thread.tsv --whole --threads 1
 same "files or database, one thread or many: the same table" one_thread.tsv allvsall.tsv
 run allvsall db blocks.tsv --block-size 8
-for round in 1 2 3; do for part in 1 2; do run allvsall db parts.tsv --block-size 8 --work shared --part $part/2; done; done
+for _ in 1 2 3; do for part in 1 2; do run allvsall db parts.tsv --block-size 8 --work shared --part $part/2; done; done
 same "work shared out in parts gives the same table" parts.tsv blocks.tsv
 run allvsall db table --table --whole
 cut -f1 allvsall.tsv | tail -n +2 | uniq > names
@@ -73,7 +73,7 @@ run allvsall db old_table --table --whole --adjust off; run adjust db old_table 
 run lookup new_table --chain-list names --whole > adjusted.tsv
 same "adjust gives a stored table the rows of allvsall" adjusted.tsv allvsall.tsv
 run allvsall db old_blocks --table --whole --adjust off --block-size 8 --max-hits 3 --work old_work; run allvsall db new_blocks --table --whole --block-size 8 --max-hits 3
-for round in 1 2 3 4; do for part in 1 2; do run adjust db old_blocks old_work/lists parted_blocks --work new_work --part $part/2; done; done
+for _ in 1 2 3 4; do for part in 1 2; do run adjust db old_blocks old_work/lists parted_blocks --work new_work --part $part/2; done; done
 same "also in blocks and parts, from the lists of a work folder" parted_blocks/parts.tsv new_blocks/parts.tsv
 says "a table isn't adjusted twice" 2 "adjusted already" adjust db new_table candidates.tsv twice
 head -n 20 candidates.tsv > few.tsv; says "lines that don't fit the table are refused" 2 "doesn't hold the hits" adjust db old_table few.tsv lacking
@@ -97,7 +97,7 @@ same "VIA_ALIGN_ADJUST=off does the same, whatever the option says" off.tsv unad
 says "adjust refuses to run with it" 2 "VIA_ALIGN_ADJUST is off" adjust db old_table candidates.tsv not_made
 export VIA_ALIGN_ADJUST=no; says "another value of it is refused" 2 "takes one of on, off" allvsall db -
 unset VIA_ALIGN_ADJUST
-for round in 1 2 3; do run allvsall db parts.tsv --block-size 8 --work shared --adjust off; done; run allvsall db blocks.tsv --block-size 8 --adjust off
+for _ in 1 2 3; do run allvsall db parts.tsv --block-size 8 --work shared --adjust off; done; run allvsall db blocks.tsv --block-size 8 --adjust off
 same "a work folder serves both settings of --adjust" parts.tsv blocks.tsv
 run align --pairs unadjusted.tsv db pairs.tsv --whole
 cut -f1,2,4-15,17 unadjusted.tsv > a; cut -f1,2,4-15,17 pairs.tsv > b
