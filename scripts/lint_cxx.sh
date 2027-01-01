@@ -4,7 +4,7 @@
 # stand.
 #
 # src/search/search.mk gives the search engine -w, which silences every warning. Here -w becomes
-# -Wall without the five kinds that code trips:
+# -Wall without the five warning types that code trips:
 #
 #   parentheses, sign-compare, subobject-linkage   the way the engine is written
 #   maybe-uninitialized, stringop-overflow         reported from the optimiser's view of its
